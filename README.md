@@ -19,12 +19,31 @@ while both models train; after that, results are cached.
 
 ## Files
 
-| File | Contents |
-|---|---|
-| `pipeline.py` | Data loading, training, cross-validation, GridSearchCV tuning, metrics (no Streamlit code) |
-| `app.py` | Streamlit UI only |
-| `requirements.txt` | Pinned library versions |
-| `Phising_Training_Dataset.csv` | Labelled data (8,955 rows). The only file used for training and evaluation |
+```
+app.py                  Start here: page header + the 4 tabs
+ml/                     Machine learning (no Streamlit code)
+  config.py             Settings: file path, seed 42, test size 0.2, 5 CV folds, valid values
+  data.py               Load, clean, handle missing data, train/test split
+  eda.py                Numbers behind Dashboard 1 (phishing rate by value, top features)
+  models.py             Logistic Regression and CatBoost (each with a missing-value imputer)
+  evaluation.py         Train + measure: metrics, confusion matrix, ROC, CV, feature importance
+  improvements.py       GridSearchCV tuning and the duplicate-row check
+  cleaned_dataset.py    Builds and saves the cleaned dataset the models actually use
+ui/                     Web page (Streamlit), no ML logic
+  cache.py              Runs the slow steps once and reuses the results
+  charts.py             Colours and shared chart helpers
+  tab_data.py           Dashboard 1: data and patterns
+  tab_cleaned.py        Cleaned dataset: fixed cells highlighted, removed rows, download
+  tab_models.py         Dashboard 2: model comparison, threshold slider, tuning
+  tab_try.py            Try a website
+  tab_conclusion.py     Conclusion
+requirements.txt        Pinned library versions
+Phising_Training_Dataset.csv   Labelled data (8,955 rows), the only file used for training and evaluation
+Phising_Training_Dataset_cleaned.csv   Created by the app: the cleaned data (overwritten each run, not in git)
+```
+
+If the dataset is edited (a cell deleted, text typed in), refresh the browser page: the app re-cleans, retrains,
+and overwrites `Phising_Training_Dataset_cleaned.csv`. The **Cleaned dataset** tab shows what was fixed.
 
 ## App layout
 
@@ -38,6 +57,10 @@ Each tab has its own link (`?tab=...` in the URL), which makes report screenshot
 ## Method
 
 - Drop `key` (row id). Target: `Phishing = 1` if `Result == -1`, so phishing is the positive class.
+- Missing data: blank, non-numeric or out-of-range cells become missing. A row with no valid `Result` is removed;
+  a missing feature cell is filled with that column's most common value, learned from the training data only
+  (a `SimpleImputer` inside each model's pipeline). The supplied file has no missing values, so this changes nothing
+  for the results below, but the app keeps working if a cell is deleted.
 - 80/20 stratified train/test split, seed 42. Cross-validation (5-fold stratified) and grid search use only the
   training split; the test split is used only for the reported metrics.
 - Logistic Regression (`max_iter=1000`) vs CatBoost (300 iterations, depth 6, learning rate 0.1).
